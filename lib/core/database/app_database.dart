@@ -14,6 +14,9 @@ class AppPreferences extends Table {
       boolean().withDefault(const Constant(false))();
   BoolColumn get hasCompletedOnboarding =>
       boolean().withDefault(const Constant(false))();
+  TextColumn get profileDisplayName => text().withDefault(const Constant(''))();
+  TextColumn get profileHeadline => text().withDefault(const Constant(''))();
+  TextColumn get profileAvatarPath => text().nullable()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -56,15 +59,61 @@ class AiProviderKeys extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [AppPreferences, AiProviderKeys])
+/// Local-first LinkedIn post drafts stored in SQLite.
+@DataClassName('DraftRow')
+class Drafts extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  TextColumn get status => text().withDefault(const Constant('draft'))();
+  TextColumn get creatorMode => text().withDefault(const Constant('builder'))();
+  TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get scheduledAt => dateTime().nullable()();
+  RealColumn get humanScore => real().nullable()();
+  IntColumn get wordCount => integer().withDefault(const Constant(0))();
+  IntColumn get charCount => integer().withDefault(const Constant(0))();
+  BoolColumn get isPinned => boolean().withDefault(const Constant(false))();
+  TextColumn get attachmentRatio => text().nullable()();
+  TextColumn get mediaType => text().withDefault(const Constant('none'))();
+  TextColumn get mediaPathsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get pdfTitle => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Lightweight automatic snapshot history for restoring previous draft states.
+@DataClassName('DraftVersionRow')
+class DraftVersions extends Table {
+  TextColumn get id => text()();
+  TextColumn get draftId =>
+      text().references(Drafts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  RealColumn get humanScore => real().nullable()();
+  IntColumn get wordCount => integer().withDefault(const Constant(0))();
+  IntColumn get charCount => integer().withDefault(const Constant(0))();
+  TextColumn get note => text().withDefault(const Constant('Auto-snapshot'))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [AppPreferences, AiProviderKeys, Drafts, DraftVersions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
     onCreate: (migrator) async {
       await migrator.createAll();
       await into(appPreferences)
@@ -108,6 +157,26 @@ class AppDatabase extends _$AppDatabase {
         );
         await migrator.addColumn(aiProviderKeys, aiProviderKeys.cooldownReason);
         await migrator.addColumn(aiProviderKeys, aiProviderKeys.lastSyncedAt);
+      }
+      if (from < 5) {
+        await migrator.addColumn(
+          appPreferences,
+          appPreferences.profileDisplayName,
+        );
+        await migrator.addColumn(
+          appPreferences,
+          appPreferences.profileHeadline,
+        );
+        await migrator.addColumn(
+          appPreferences,
+          appPreferences.profileAvatarPath,
+        );
+        await migrator.createTable(drafts);
+        await migrator.createTable(draftVersions);
+      } else if (from < 6) {
+        await migrator.addColumn(drafts, drafts.mediaType);
+        await migrator.addColumn(drafts, drafts.mediaPathsJson);
+        await migrator.addColumn(drafts, drafts.pdfTitle);
       }
     },
   );
@@ -340,6 +409,157 @@ class AppDatabase extends _$AppDatabase {
         lastErrorCode: Value(null),
       ),
     );
+  }
+
+  Future<void> updatePreviewProfile({
+    String? displayName,
+    String? headline,
+    String? avatarPath,
+    bool clearAvatarPath = false,
+  }) async {
+    await getOrCreatePreferences();
+    await (update(appPreferences)..where((t) => t.id.equals(1))).write(
+      AppPreferencesCompanion(
+        profileDisplayName: displayName != null
+            ? Value(displayName)
+            : const Value.absent(),
+        profileHeadline: headline != null
+            ? Value(headline)
+            : const Value.absent(),
+        profileAvatarPath: clearAvatarPath
+            ? const Value(null)
+            : (avatarPath != null ? Value(avatarPath) : const Value.absent()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Stream<List<DraftRow>> watchDrafts() {
+    return (select(drafts)..orderBy([
+          (t) => OrderingTerm.desc(t.isPinned),
+          (t) => OrderingTerm.desc(t.updatedAt),
+        ]))
+        .watch();
+  }
+
+  Future<List<DraftRow>> getDrafts() {
+    return (select(drafts)..orderBy([
+          (t) => OrderingTerm.desc(t.isPinned),
+          (t) => OrderingTerm.desc(t.updatedAt),
+        ]))
+        .get();
+  }
+
+  Stream<DraftRow?> watchDraftById(String id) {
+    return (select(drafts)..where((t) => t.id.equals(id))).watchSingleOrNull();
+  }
+
+  Future<DraftRow?> getDraftById(String id) {
+    return (select(drafts)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<void> insertDraft(DraftsCompanion entry) {
+    return into(drafts).insert(entry);
+  }
+
+  Future<void> upsertDraft(DraftsCompanion entry) {
+    return into(drafts).insertOnConflictUpdate(entry);
+  }
+
+  Future<void> updateDraftFields({
+    required String id,
+    String? title,
+    String? body,
+    String? status,
+    String? creatorMode,
+    String? tagsJson,
+    DateTime? scheduledAt,
+    bool clearScheduledAt = false,
+    double? humanScore,
+    bool clearHumanScore = false,
+    int? wordCount,
+    int? charCount,
+    bool? isPinned,
+    String? attachmentRatio,
+    bool clearAttachmentRatio = false,
+    String? mediaType,
+    String? mediaPathsJson,
+    String? pdfTitle,
+    bool clearPdfTitle = false,
+    DateTime? updatedAt,
+  }) {
+    return (update(drafts)..where((t) => t.id.equals(id))).write(
+      DraftsCompanion(
+        title: title != null ? Value(title) : const Value.absent(),
+        body: body != null ? Value(body) : const Value.absent(),
+        status: status != null ? Value(status) : const Value.absent(),
+        creatorMode: creatorMode != null
+            ? Value(creatorMode)
+            : const Value.absent(),
+        tagsJson: tagsJson != null ? Value(tagsJson) : const Value.absent(),
+        scheduledAt: clearScheduledAt
+            ? const Value(null)
+            : (scheduledAt != null ? Value(scheduledAt) : const Value.absent()),
+        humanScore: clearHumanScore
+            ? const Value(null)
+            : (humanScore != null ? Value(humanScore) : const Value.absent()),
+        wordCount: wordCount != null ? Value(wordCount) : const Value.absent(),
+        charCount: charCount != null ? Value(charCount) : const Value.absent(),
+        isPinned: isPinned != null ? Value(isPinned) : const Value.absent(),
+        attachmentRatio: clearAttachmentRatio
+            ? const Value(null)
+            : (attachmentRatio != null
+                  ? Value(attachmentRatio)
+                  : const Value.absent()),
+        mediaType: mediaType != null ? Value(mediaType) : const Value.absent(),
+        mediaPathsJson: mediaPathsJson != null
+            ? Value(mediaPathsJson)
+            : const Value.absent(),
+        pdfTitle: clearPdfTitle
+            ? const Value(null)
+            : (pdfTitle != null ? Value(pdfTitle) : const Value.absent()),
+        updatedAt: Value(updatedAt ?? DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> deleteDraft(String id) {
+    return transaction(() async {
+      await (delete(draftVersions)..where((t) => t.draftId.equals(id))).go();
+      await (delete(drafts)..where((t) => t.id.equals(id))).go();
+    });
+  }
+
+  Stream<List<DraftVersionRow>> watchDraftVersions(String draftId) {
+    return (select(draftVersions)
+          ..where((t) => t.draftId.equals(draftId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .watch();
+  }
+
+  Future<List<DraftVersionRow>> getDraftVersions(String draftId) {
+    return (select(draftVersions)
+          ..where((t) => t.draftId.equals(draftId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+  }
+
+  Future<void> insertDraftVersion(
+    DraftVersionsCompanion entry, {
+    int maxPerDraft = 25,
+  }) {
+    return transaction(() async {
+      await into(draftVersions).insert(entry);
+      final draftId = entry.draftId.value;
+      final existing = await getDraftVersions(draftId);
+      if (existing.length > maxPerDraft) {
+        final staleIds = existing
+            .skip(maxPerDraft)
+            .map((row) => row.id)
+            .toList(growable: false);
+        await (delete(draftVersions)..where((t) => t.id.isIn(staleIds))).go();
+      }
+    });
   }
 }
 

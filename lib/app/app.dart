@@ -5,6 +5,26 @@ import 'router.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_notifier.dart';
 
+/// Removes Android's Material 3 rubber-stretch overscroll distortion app-wide
+/// and enforces crisp clamping scroll physics.
+class SquidkitScrollBehavior extends MaterialScrollBehavior {
+  const SquidkitScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const ClampingScrollPhysics();
+  }
+}
+
 class SquidkitApp extends ConsumerWidget {
   const SquidkitApp({super.key});
 
@@ -17,6 +37,7 @@ class SquidkitApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Squidkit',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const SquidkitScrollBehavior(),
       themeMode: appearance.themeMode,
       theme: buildAppTheme(
         brightness: Brightness.light,

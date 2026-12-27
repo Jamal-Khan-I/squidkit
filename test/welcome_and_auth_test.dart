@@ -98,6 +98,9 @@ void main() {
       expect(find.text('A new era of\nLinkedIn craft.'), findsOneWidget);
       expect(find.text('SWIPE UP TO ENTER'), findsOneWidget);
       expect(launcherIconFinder(), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
 
     testWidgets('routes returning user directly to /studio', (tester) async {
@@ -119,6 +122,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Your writing studio is empty'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
   });
 
@@ -190,6 +196,9 @@ void main() {
         expect(find.text('Your writing studio is empty'), findsOneWidget);
         final prefs = await db.getOrCreatePreferences();
         expect(prefs.hasCompletedOnboarding, isTrue);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
       },
     );
 
@@ -258,6 +267,9 @@ void main() {
 
       expect(find.text(kFirebaseUnconfiguredMessage), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
   });
 
@@ -326,11 +338,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Account'), findsOneWidget);
         expect(find.text('Local workspace'), findsOneWidget);
-        expect(find.text('Continue with Google'), findsOneWidget);
+        expect(find.text('Stored on this device'), findsOneWidget);
+        expect(find.text('Sign in'), findsOneWidget);
 
-        await tester.tap(find.text('Continue with Google'));
+        await tester.tap(find.text('Sign in'));
         await tester.pumpAndSettle();
 
         expect(find.text(kFirebaseUnconfiguredMessage), findsOneWidget);
@@ -375,7 +387,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Alex Rivera'), findsOneWidget);
+        // Account card and Preview profile card both mirror the signed-in display name.
+        expect(find.text('Alex Rivera'), findsNWidgets(2));
         expect(find.text('alex@example.com'), findsOneWidget);
         expect(find.text('Sign out'), findsOneWidget);
 

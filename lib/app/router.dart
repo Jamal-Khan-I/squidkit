@@ -1,18 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/widgets/liquid_glass_dock.dart';
-import '../core/widgets/tonal_card.dart';
 import '../features/ai_engine/view/ai_keys_screen.dart';
+import '../features/editor/view/draft_editor_screen.dart';
 import '../features/plan/view/plan_screen.dart';
 import '../features/pulse/view/pulse_screen.dart';
 import '../features/settings/view/settings_screen.dart';
 import '../features/studio/view/studio_screen.dart';
 import '../features/visual_lab/view/visual_lab_screen.dart';
 import '../features/welcome/view/welcome_screen.dart';
-import 'theme/liquid_tokens.dart';
 import 'theme/theme_notifier.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -73,6 +71,19 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings/ai-keys',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AiKeysScreen(),
+      ),
+      GoRoute(
+        path: '/studio/editor/new',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const DraftEditorScreen(draftId: null),
+      ),
+      GoRoute(
+        path: '/studio/editor/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return DraftEditorScreen(draftId: id);
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -142,117 +153,11 @@ class _LiquidAppShell extends StatelessWidget {
                   initialLocation: index == navigationShell.currentIndex,
                 );
               },
-              onCreateTap: () => _showQuickCreateSheet(context),
+              onCreateTap: () {
+                context.push('/studio/editor/new');
+              },
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  void _showQuickCreateSheet(BuildContext context) {
-    final tokens = context.liquid;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              tokens.spaceMd,
-              tokens.spaceXs,
-              tokens.spaceMd,
-              tokens.spaceMd,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Create', style: tokens.displayHeading(fontSize: 24)),
-                SizedBox(height: tokens.spaceMd),
-                _QuickCreateRow(
-                  icon: LucideIcons.fileText,
-                  title: 'New draft',
-                  subtitle: 'Start writing in Studio',
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    navigationShell.goBranch(0);
-                  },
-                ),
-                SizedBox(height: tokens.spaceSm),
-                _QuickCreateRow(
-                  icon: LucideIcons.layers,
-                  title: 'Carousel deck',
-                  subtitle: 'Open Visuals workspace',
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    navigationShell.goBranch(1);
-                  },
-                ),
-                SizedBox(height: tokens.spaceSm),
-                _QuickCreateRow(
-                  icon: LucideIcons.calendar,
-                  title: 'Schedule item',
-                  subtitle: 'Open Plan calendar',
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    navigationShell.goBranch(2);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _QuickCreateRow extends StatelessWidget {
-  const _QuickCreateRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.liquid;
-
-    return TonalCard(
-      level: TonalSurfaceLevel.secondary,
-      padding: EdgeInsets.all(tokens.spaceMd),
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: tokens.elevated,
-              borderRadius: BorderRadius.circular(tokens.radiusSmall),
-            ),
-            child: Icon(icon, size: 18, color: tokens.accent),
-          ),
-          SizedBox(width: tokens.spaceMd),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          Icon(LucideIcons.chevronRight, size: 18, color: tokens.textSecondary),
         ],
       ),
     );

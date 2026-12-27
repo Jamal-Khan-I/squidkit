@@ -1254,9 +1254,9 @@ Hope that helps!
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Open settings'));
+        await tester.tap(find.byIcon(LucideIcons.settings));
         await tester.pumpAndSettle();
-        expect(find.text('No keys added yet · Tap to set up'), findsOneWidget);
+        expect(find.text('No keys added yet'), findsOneWidget);
 
         await tester.tap(find.text('AI Engine & Keys'));
         await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:squidkit/app/app.dart';
 import 'package:squidkit/core/database/app_database.dart';
 
@@ -14,7 +15,6 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
     await db.setOnboardingCompleted(true);
 
     await tester.pumpWidget(
@@ -46,11 +46,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No metrics imported yet'), findsOneWidget);
 
-    // Open detached circular accent "+" orb quick-create sheet.
+    // Tapping detached circular accent "+" orb opens a clean blank editor directly.
     await tester.tap(find.bySemanticsLabel('Create'));
     await tester.pumpAndSettle();
-    expect(find.text('New draft'), findsOneWidget);
-    expect(find.text('Carousel deck'), findsOneWidget);
-    expect(find.text('Schedule item'), findsOneWidget);
+    expect(find.text('0/3,000'), findsOneWidget);
+    expect(find.text('Check'), findsOneWidget);
+    expect(find.text('Preview'), findsOneWidget);
+    expect(find.text('From template'), findsNothing);
+    expect(find.text('Create post'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+    await db.close();
   });
 }
