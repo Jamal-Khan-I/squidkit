@@ -10,21 +10,26 @@ class AppAppearance {
     this.themeMode = ThemeMode.system,
     this.accent = LiquidAccent.vermilion,
     this.hasCompletedWelcome = false,
+    this.hasCompletedOnboarding = false,
   });
 
   final ThemeMode themeMode;
   final LiquidAccent accent;
   final bool hasCompletedWelcome;
+  final bool hasCompletedOnboarding;
 
   AppAppearance copyWith({
     ThemeMode? themeMode,
     LiquidAccent? accent,
     bool? hasCompletedWelcome,
+    bool? hasCompletedOnboarding,
   }) {
     return AppAppearance(
       themeMode: themeMode ?? this.themeMode,
       accent: accent ?? this.accent,
       hasCompletedWelcome: hasCompletedWelcome ?? this.hasCompletedWelcome,
+      hasCompletedOnboarding:
+          hasCompletedOnboarding ?? this.hasCompletedOnboarding,
     );
   }
 
@@ -50,10 +55,12 @@ class ThemeNotifier extends AsyncNotifier<AppAppearance> {
   Future<AppAppearance> build() async {
     final db = ref.watch(appDatabaseProvider);
     final prefs = await db.getOrCreatePreferences();
+    final completed = prefs.hasCompletedOnboarding || prefs.hasCompletedWelcome;
     return AppAppearance(
       themeMode: AppAppearance.themeModeFromString(prefs.themeMode),
       accent: LiquidAccent.fromStorageKey(prefs.accent),
-      hasCompletedWelcome: prefs.hasCompletedWelcome,
+      hasCompletedWelcome: completed,
+      hasCompletedOnboarding: completed,
     );
   }
 
@@ -73,11 +80,19 @@ class ThemeNotifier extends AsyncNotifier<AppAppearance> {
     if (!ref.mounted) return;
   }
 
-  Future<void> setWelcomeCompleted(bool completed) async {
+  Future<void> setWelcomeCompleted(bool completed) =>
+      setOnboardingCompleted(completed);
+
+  Future<void> setOnboardingCompleted(bool completed) async {
     final previous = state.value ?? const AppAppearance();
-    state = AsyncData(previous.copyWith(hasCompletedWelcome: completed));
+    state = AsyncData(
+      previous.copyWith(
+        hasCompletedWelcome: completed,
+        hasCompletedOnboarding: completed,
+      ),
+    );
     final db = ref.read(appDatabaseProvider);
-    await db.setWelcomeCompleted(completed);
+    await db.setOnboardingCompleted(completed);
     if (!ref.mounted) return;
   }
 }

@@ -27,47 +27,63 @@ class FrostedPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.liquid;
+    final isDark = tokens.brightness == Brightness.dark;
     final radius = BorderRadius.circular(borderRadius ?? tokens.radiusPill);
-    final tint = (tintOverride ?? tokens.glassTint).withValues(
-      alpha: tokens.glassOpacity,
-    );
+    final tint = tintOverride != null
+        ? tintOverride!.withValues(alpha: tokens.glassOpacity)
+        : tokens.dockGlassBg;
+    final hasBorder = tokens.chromeBorder.a > 0;
 
     final inner = Padding(padding: padding, child: child);
 
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: tokens.glassBlur,
-          sigmaY: tokens.glassBlur,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: radius,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(
-                  alpha: tokens.brightness == Brightness.dark ? 0.28 : 0.08,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: isDark
+            ? const [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
                 ),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: tokens.glassBlur,
+            sigmaY: tokens.glassBlur,
           ),
-          child: onTap == null
-              ? inner
-              : Material(
-                  color: Colors.transparent,
-                  child: InkWell(
+          child: Container(
+            decoration: BoxDecoration(color: tint, borderRadius: radius),
+            foregroundDecoration: hasBorder
+                ? BoxDecoration(
                     borderRadius: radius,
-                    onTap: () {
-                      AppHaptics.selection();
-                      onTap?.call();
-                    },
-                    child: inner,
+                    border: Border.all(color: tokens.chromeBorder, width: 1),
+                  )
+                : null,
+            child: onTap == null
+                ? inner
+                : Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: () {
+                        AppHaptics.selection();
+                        onTap?.call();
+                      },
+                      child: inner,
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

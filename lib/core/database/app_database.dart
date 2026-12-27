@@ -12,6 +12,8 @@ class AppPreferences extends Table {
   TextColumn get accent => text().withDefault(const Constant('vermilion'))();
   BoolColumn get hasCompletedWelcome =>
       boolean().withDefault(const Constant(false))();
+  BoolColumn get hasCompletedOnboarding =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -23,7 +25,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -33,7 +35,16 @@ class AppDatabase extends _$AppDatabase {
           .insertOnConflictUpdate(const AppPreferencesCompanion(id: Value(1)));
     },
     onUpgrade: (migrator, from, to) async {
-      // Schema v1 is the baseline; future migrations will handle from < N.
+      if (from < 2) {
+        await migrator.addColumn(
+          appPreferences,
+          appPreferences.hasCompletedOnboarding,
+        );
+        await customStatement(
+          'UPDATE app_preferences '
+          'SET has_completed_onboarding = has_completed_welcome',
+        );
+      }
     },
   );
 
@@ -81,11 +92,15 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> setWelcomeCompleted(bool completed) async {
+  Future<void> setWelcomeCompleted(bool completed) =>
+      setOnboardingCompleted(completed);
+
+  Future<void> setOnboardingCompleted(bool completed) async {
     await getOrCreatePreferences();
     await (update(appPreferences)..where((t) => t.id.equals(1))).write(
       AppPreferencesCompanion(
         hasCompletedWelcome: Value(completed),
+        hasCompletedOnboarding: Value(completed),
         updatedAt: Value(DateTime.now()),
       ),
     );

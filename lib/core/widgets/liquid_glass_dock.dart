@@ -91,10 +91,8 @@ class _DockItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.liquid;
-    final activeBg = tokens.accent.withValues(
-      alpha: tokens.brightness == Brightness.dark ? 0.16 : 0.12,
-    );
-    final fgColor = selected ? tokens.accent : tokens.textSecondary;
+    final activeBg = tokens.accentSoft;
+    final fgColor = selected ? tokens.accentActiveFg : tokens.textSecondary;
 
     return Semantics(
       button: true,
@@ -142,34 +140,46 @@ class _AccentCreateOrb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.liquid;
+    final isDark = tokens.brightness == Brightness.dark;
 
     return Semantics(
       button: true,
       label: 'Create',
-      child: Material(
-        color: tokens.accent,
-        shape: const CircleBorder(),
-        elevation: 0,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            AppHaptics.medium();
-            onTap();
-          },
-          child: Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: tokens.accent.withValues(alpha: 0.34),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: isDark
+              ? const [
+                  BoxShadow(
+                    color: Color(0x4D000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 3),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: tokens.accent.withValues(alpha: 0.34),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+        ),
+        child: Material(
+          color: tokens.accent,
+          shape: const CircleBorder(),
+          elevation: 0,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              AppHaptics.medium();
+              onTap();
+            },
+            child: SizedBox(
+              width: 58,
+              height: 58,
+              child: Icon(LucideIcons.plus, size: 24, color: tokens.onAccent),
             ),
-            child: Icon(LucideIcons.plus, size: 24, color: tokens.onAccent),
           ),
         ),
       ),

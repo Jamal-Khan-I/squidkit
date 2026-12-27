@@ -5,17 +5,53 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/liquid_tokens.dart';
 import '../../../app/theme/theme_notifier.dart';
+import '../../../core/auth/auth_notifier.dart';
+import '../../../core/auth/auth_service.dart';
+import '../../../core/auth/auth_state.dart';
 import '../../../core/widgets/ambient_aura_background.dart';
 import '../../../core/widgets/frosted_pill.dart';
+import '../../../core/widgets/frosted_snackbar.dart';
+import '../../../core/widgets/google_glyph_icon.dart';
 import '../../../core/widgets/tonal_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  Future<void> _handleGoogleSignIn(BuildContext context, WidgetRef ref) async {
+    final result = await ref
+        .read(authNotifierProvider.notifier)
+        .signInWithGoogle();
+    if (!context.mounted) return;
+
+    switch (result) {
+      case AuthSignedIn():
+        showFrostedSnackBar(
+          context,
+          message: 'Signed in with Google sync.',
+          icon: LucideIcons.circleCheck,
+        );
+      case AuthFirebaseUnconfigured():
+        showFrostedSnackBar(
+          context,
+          message: kFirebaseUnconfiguredMessage,
+          icon: LucideIcons.cloudOff,
+        );
+      case AuthCancelled():
+        break;
+      case AuthFailed(:final message):
+        showFrostedSnackBar(
+          context,
+          message: message,
+          icon: LucideIcons.circleAlert,
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.liquid;
     final appearanceAsync = ref.watch(themeNotifierProvider);
+    final authState = ref.watch(authNotifierProvider);
 
     return AmbientAuraBackground(
       child: Scaffold(
@@ -68,6 +104,18 @@ class SettingsScreen extends ConsumerWidget {
                   data: (appearance) => ListView(
                     padding: EdgeInsets.all(tokens.spaceMd),
                     children: [
+                      Text(
+                        'Account',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      SizedBox(height: tokens.spaceSm),
+                      _AccountStatusCard(
+                        authState: authState,
+                        onSignInTap: () => _handleGoogleSignIn(context, ref),
+                        onSignOutTap: () =>
+                            ref.read(authNotifierProvider.notifier).signOut(),
+                      ),
+                      SizedBox(height: tokens.spaceLg),
                       Text(
                         'Appearance',
                         style: Theme.of(context).textTheme.titleMedium,
@@ -136,6 +184,160 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AccountStatusCard extends StatelessWidget {
+  const _AccountStatusCard({
+    required this.authState,
+    required this.onSignInTap,
+    required this.onSignOutTap,
+  });
+
+  final AuthState authState;
+  final VoidCallback onSignInTap;
+  final VoidCallback onSignOutTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.liquid;
+    final user = authState.user;
+    final signedIn = authState.isSignedIn && user != null;
+
+    return TonalCard(
+      padding: EdgeInsets.all(tokens.spaceMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _AccountAvatar(
+                photoUrl: signedIn ? user.photoUrl : null,
+                signedIn: signedIn,
+              ),
+              SizedBox(width: tokens.spaceMd - 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      signedIn
+                          ? (user.displayName?.trim().isNotEmpty == true
+                                ? user.displayName!
+                                : 'Google account')
+                          : 'Local workspace',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      signedIn
+                          ? (user.email ?? 'Google sync connected')
+                          : 'Private on this device · Optional Google sync',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: tokens.spaceMd),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: Material(
+              color: signedIn ? tokens.secondary : tokens.textPrimary,
+              borderRadius: BorderRadius.circular(tokens.radiusPill),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: authState.isBusy
+                    ? null
+                    : (signedIn ? onSignOutTap : onSignInTap),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (authState.isBusy)
+                        SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: signedIn
+                                ? tokens.textPrimary
+                                : tokens.canvas,
+                          ),
+                        )
+                      else if (signedIn)
+                        Icon(
+                          LucideIcons.logOut,
+                          size: 16,
+                          color: tokens.textPrimary,
+                        )
+                      else
+                        GoogleGlyphIcon(size: 15, color: tokens.canvas),
+                      const SizedBox(width: 8),
+                      Text(
+                        signedIn ? 'Sign out' : 'Continue with Google',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: signedIn ? tokens.textPrimary : tokens.canvas,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountAvatar extends StatelessWidget {
+  const _AccountAvatar({required this.photoUrl, required this.signedIn});
+
+  final String? photoUrl;
+  final bool signedIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.liquid;
+
+    if (photoUrl != null && photoUrl!.isNotEmpty) {
+      return ClipOval(
+        child: Image.network(
+          photoUrl!,
+          width: 44,
+          height: 44,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _fallbackBadge(tokens),
+        ),
+      );
+    }
+
+    return _fallbackBadge(tokens);
+  }
+
+  Widget _fallbackBadge(LiquidTokens tokens) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: tokens.secondary,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        signedIn ? LucideIcons.user : LucideIcons.shieldCheck,
+        size: 20,
+        color: signedIn ? tokens.accent : tokens.textPrimary,
       ),
     );
   }

@@ -15,6 +15,7 @@ void main() {
   ) async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
+    await db.setOnboardingCompleted(true);
 
     await tester.pumpWidget(
       ProviderScope(

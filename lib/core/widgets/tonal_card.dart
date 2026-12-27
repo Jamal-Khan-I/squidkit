@@ -34,15 +34,22 @@ class TonalCard extends StatelessWidget {
     final fillColor = level == TonalSurfaceLevel.elevated
         ? tokens.elevated
         : tokens.secondary;
+    final hasBorder = tokens.cardBorder.a > 0;
+    final shape = RoundedRectangleBorder(
+      borderRadius: radius,
+      side: hasBorder
+          ? BorderSide(color: tokens.cardBorder, width: 1)
+          : BorderSide.none,
+    );
 
     Widget content = Material(
       color: fillColor,
-      borderRadius: radius,
+      shape: shape,
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? Padding(padding: padding, child: child)
           : InkWell(
-              borderRadius: radius,
+              customBorder: shape,
               onTap: () {
                 if (enableHaptics) {
                   AppHaptics.selection();

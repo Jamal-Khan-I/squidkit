@@ -70,7 +70,10 @@ class StudioScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: TonalCard(
-                          onTap: () => context.push('/welcome'),
+                          onTap: () => context.push(
+                            '/welcome',
+                            extra: const {'replay': true},
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

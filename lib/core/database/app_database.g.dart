@@ -55,6 +55,21 @@ class $AppPreferencesTable extends AppPreferences
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _hasCompletedOnboardingMeta =
+      const VerificationMeta('hasCompletedOnboarding');
+  @override
+  late final GeneratedColumn<bool> hasCompletedOnboarding =
+      GeneratedColumn<bool>(
+        'has_completed_onboarding',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("has_completed_onboarding" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -73,6 +88,7 @@ class $AppPreferencesTable extends AppPreferences
     themeMode,
     accent,
     hasCompletedWelcome,
+    hasCompletedOnboarding,
     updatedAt,
   ];
   @override
@@ -111,6 +127,15 @@ class $AppPreferencesTable extends AppPreferences
         ),
       );
     }
+    if (data.containsKey('has_completed_onboarding')) {
+      context.handle(
+        _hasCompletedOnboardingMeta,
+        hasCompletedOnboarding.isAcceptableOrUnknown(
+          data['has_completed_onboarding']!,
+          _hasCompletedOnboardingMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -142,6 +167,10 @@ class $AppPreferencesTable extends AppPreferences
         DriftSqlType.bool,
         data['${effectivePrefix}has_completed_welcome'],
       )!,
+      hasCompletedOnboarding: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_completed_onboarding'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -160,12 +189,14 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   final String themeMode;
   final String accent;
   final bool hasCompletedWelcome;
+  final bool hasCompletedOnboarding;
   final DateTime updatedAt;
   const AppPreference({
     required this.id,
     required this.themeMode,
     required this.accent,
     required this.hasCompletedWelcome,
+    required this.hasCompletedOnboarding,
     required this.updatedAt,
   });
   @override
@@ -175,6 +206,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
     map['theme_mode'] = Variable<String>(themeMode);
     map['accent'] = Variable<String>(accent);
     map['has_completed_welcome'] = Variable<bool>(hasCompletedWelcome);
+    map['has_completed_onboarding'] = Variable<bool>(hasCompletedOnboarding);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -185,6 +217,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
       themeMode: Value(themeMode),
       accent: Value(accent),
       hasCompletedWelcome: Value(hasCompletedWelcome),
+      hasCompletedOnboarding: Value(hasCompletedOnboarding),
       updatedAt: Value(updatedAt),
     );
   }
@@ -201,6 +234,9 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
       hasCompletedWelcome: serializer.fromJson<bool>(
         json['hasCompletedWelcome'],
       ),
+      hasCompletedOnboarding: serializer.fromJson<bool>(
+        json['hasCompletedOnboarding'],
+      ),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -212,6 +248,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
       'themeMode': serializer.toJson<String>(themeMode),
       'accent': serializer.toJson<String>(accent),
       'hasCompletedWelcome': serializer.toJson<bool>(hasCompletedWelcome),
+      'hasCompletedOnboarding': serializer.toJson<bool>(hasCompletedOnboarding),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -221,12 +258,15 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
     String? themeMode,
     String? accent,
     bool? hasCompletedWelcome,
+    bool? hasCompletedOnboarding,
     DateTime? updatedAt,
   }) => AppPreference(
     id: id ?? this.id,
     themeMode: themeMode ?? this.themeMode,
     accent: accent ?? this.accent,
     hasCompletedWelcome: hasCompletedWelcome ?? this.hasCompletedWelcome,
+    hasCompletedOnboarding:
+        hasCompletedOnboarding ?? this.hasCompletedOnboarding,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   AppPreference copyWithCompanion(AppPreferencesCompanion data) {
@@ -237,6 +277,9 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
       hasCompletedWelcome: data.hasCompletedWelcome.present
           ? data.hasCompletedWelcome.value
           : this.hasCompletedWelcome,
+      hasCompletedOnboarding: data.hasCompletedOnboarding.present
+          ? data.hasCompletedOnboarding.value
+          : this.hasCompletedOnboarding,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -248,14 +291,21 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
           ..write('themeMode: $themeMode, ')
           ..write('accent: $accent, ')
           ..write('hasCompletedWelcome: $hasCompletedWelcome, ')
+          ..write('hasCompletedOnboarding: $hasCompletedOnboarding, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, themeMode, accent, hasCompletedWelcome, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    themeMode,
+    accent,
+    hasCompletedWelcome,
+    hasCompletedOnboarding,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -264,6 +314,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
           other.themeMode == this.themeMode &&
           other.accent == this.accent &&
           other.hasCompletedWelcome == this.hasCompletedWelcome &&
+          other.hasCompletedOnboarding == this.hasCompletedOnboarding &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -272,12 +323,14 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   final Value<String> themeMode;
   final Value<String> accent;
   final Value<bool> hasCompletedWelcome;
+  final Value<bool> hasCompletedOnboarding;
   final Value<DateTime> updatedAt;
   const AppPreferencesCompanion({
     this.id = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.accent = const Value.absent(),
     this.hasCompletedWelcome = const Value.absent(),
+    this.hasCompletedOnboarding = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   AppPreferencesCompanion.insert({
@@ -285,6 +338,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     this.themeMode = const Value.absent(),
     this.accent = const Value.absent(),
     this.hasCompletedWelcome = const Value.absent(),
+    this.hasCompletedOnboarding = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   static Insertable<AppPreference> custom({
@@ -292,6 +346,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     Expression<String>? themeMode,
     Expression<String>? accent,
     Expression<bool>? hasCompletedWelcome,
+    Expression<bool>? hasCompletedOnboarding,
     Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -300,6 +355,8 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
       if (accent != null) 'accent': accent,
       if (hasCompletedWelcome != null)
         'has_completed_welcome': hasCompletedWelcome,
+      if (hasCompletedOnboarding != null)
+        'has_completed_onboarding': hasCompletedOnboarding,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -309,6 +366,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     Value<String>? themeMode,
     Value<String>? accent,
     Value<bool>? hasCompletedWelcome,
+    Value<bool>? hasCompletedOnboarding,
     Value<DateTime>? updatedAt,
   }) {
     return AppPreferencesCompanion(
@@ -316,6 +374,8 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
       themeMode: themeMode ?? this.themeMode,
       accent: accent ?? this.accent,
       hasCompletedWelcome: hasCompletedWelcome ?? this.hasCompletedWelcome,
+      hasCompletedOnboarding:
+          hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -335,6 +395,11 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     if (hasCompletedWelcome.present) {
       map['has_completed_welcome'] = Variable<bool>(hasCompletedWelcome.value);
     }
+    if (hasCompletedOnboarding.present) {
+      map['has_completed_onboarding'] = Variable<bool>(
+        hasCompletedOnboarding.value,
+      );
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -348,6 +413,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
           ..write('themeMode: $themeMode, ')
           ..write('accent: $accent, ')
           ..write('hasCompletedWelcome: $hasCompletedWelcome, ')
+          ..write('hasCompletedOnboarding: $hasCompletedOnboarding, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -371,6 +437,7 @@ typedef $$AppPreferencesTableCreateCompanionBuilder =
       Value<String> themeMode,
       Value<String> accent,
       Value<bool> hasCompletedWelcome,
+      Value<bool> hasCompletedOnboarding,
       Value<DateTime> updatedAt,
     });
 typedef $$AppPreferencesTableUpdateCompanionBuilder =
@@ -379,6 +446,7 @@ typedef $$AppPreferencesTableUpdateCompanionBuilder =
       Value<String> themeMode,
       Value<String> accent,
       Value<bool> hasCompletedWelcome,
+      Value<bool> hasCompletedOnboarding,
       Value<DateTime> updatedAt,
     });
 
@@ -408,6 +476,11 @@ class $$AppPreferencesTableFilterComposer
 
   ColumnFilters<bool> get hasCompletedWelcome => $composableBuilder(
     column: $table.hasCompletedWelcome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasCompletedOnboarding => $composableBuilder(
+    column: $table.hasCompletedOnboarding,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -446,6 +519,11 @@ class $$AppPreferencesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get hasCompletedOnboarding => $composableBuilder(
+    column: $table.hasCompletedOnboarding,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -472,6 +550,11 @@ class $$AppPreferencesTableAnnotationComposer
 
   GeneratedColumn<bool> get hasCompletedWelcome => $composableBuilder(
     column: $table.hasCompletedWelcome,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasCompletedOnboarding => $composableBuilder(
+    column: $table.hasCompletedOnboarding,
     builder: (column) => column,
   );
 
@@ -516,12 +599,14 @@ class $$AppPreferencesTableTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<String> accent = const Value.absent(),
                 Value<bool> hasCompletedWelcome = const Value.absent(),
+                Value<bool> hasCompletedOnboarding = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => AppPreferencesCompanion(
                 id: id,
                 themeMode: themeMode,
                 accent: accent,
                 hasCompletedWelcome: hasCompletedWelcome,
+                hasCompletedOnboarding: hasCompletedOnboarding,
                 updatedAt: updatedAt,
               ),
           createCompanionCallback:
@@ -530,12 +615,14 @@ class $$AppPreferencesTableTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<String> accent = const Value.absent(),
                 Value<bool> hasCompletedWelcome = const Value.absent(),
+                Value<bool> hasCompletedOnboarding = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => AppPreferencesCompanion.insert(
                 id: id,
                 themeMode: themeMode,
                 accent: accent,
                 hasCompletedWelcome: hasCompletedWelcome,
+                hasCompletedOnboarding: hasCompletedOnboarding,
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0

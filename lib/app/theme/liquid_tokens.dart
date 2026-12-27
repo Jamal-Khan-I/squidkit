@@ -21,11 +21,14 @@ enum LiquidAccent {
 
   Color resolveFor(Brightness brightness) {
     return switch (this) {
-      LiquidAccent.vermilion => const Color(0xFFFF4D2E),
+      LiquidAccent.vermilion =>
+        brightness == Brightness.dark
+            ? const Color(0xFFFF573B)
+            : const Color(0xFFFF4D2E),
       LiquidAccent.cobalt => const Color(0xFF2E5BFF),
       LiquidAccent.monochrome =>
         brightness == Brightness.dark
-            ? const Color(0xFFF4F4F0)
+            ? const Color(0xFFF4F2EE)
             : const Color(0xFF111116),
     };
   }
@@ -36,7 +39,7 @@ enum LiquidAccent {
       LiquidAccent.cobalt => const Color(0xFFFFFFFF),
       LiquidAccent.monochrome =>
         brightness == Brightness.dark
-            ? const Color(0xFF0C0D10)
+            ? const Color(0xFF0E0D0C)
             : const Color(0xFFF7F5F0),
     };
   }
@@ -55,6 +58,13 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
     required this.textSecondary,
     required this.accent,
     required this.onAccent,
+    required this.accentSoft,
+    required this.accentActiveFg,
+    required this.cardBorder,
+    required this.chromeBorder,
+    required this.iconBadgeBg,
+    required this.iconBadgeBorder,
+    required this.dockGlassBg,
     required this.glassTint,
     required this.glassOpacity,
     required this.glassBlur,
@@ -74,26 +84,41 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
 
   factory LiquidTokens.dark(LiquidAccent accentVariant) {
     final accentColor = accentVariant.resolveFor(Brightness.dark);
+    final accentSoftColor = switch (accentVariant) {
+      LiquidAccent.vermilion => const Color(0x26FF573B),
+      LiquidAccent.cobalt => const Color(0x262E5BFF),
+      LiquidAccent.monochrome => const Color(0x26F4F2EE),
+    };
+    final activeFg = switch (accentVariant) {
+      LiquidAccent.vermilion => const Color(0xFFFF6B52),
+      LiquidAccent.cobalt => const Color(0xFF6B8FFF),
+      LiquidAccent.monochrome => const Color(0xFFF4F2EE),
+    };
     return LiquidTokens(
       brightness: Brightness.dark,
       accentVariant: accentVariant,
-      canvas: const Color(0xFF0C0D10),
-      elevated: const Color(0xFF15171C),
-      secondary: const Color(0xFF1C1F26),
-      textPrimary: const Color(0xFFF4F4F0),
-      textSecondary: const Color(0xFF8E929E),
+      canvas: const Color(0xFF0E0D0C),
+      elevated: const Color(0xFF181715),
+      secondary: const Color(0xFF22201E),
+      textPrimary: const Color(0xFFF4F2EE),
+      textSecondary: const Color(0xFF9E9A93),
       accent: accentColor,
       onAccent: accentVariant.onAccentFor(Brightness.dark),
-      glassTint: const Color(0xFF15171C),
-      glassOpacity: 0.72,
+      accentSoft: accentSoftColor,
+      accentActiveFg: activeFg,
+      cardBorder: const Color(0x14FFFFFF),
+      chromeBorder: const Color(0x1FFFFFFF),
+      iconBadgeBg: const Color(0xFF242220),
+      iconBadgeBorder: const Color(0x12FFFFFF),
+      dockGlassBg: const Color(0xE61D1B19),
+      glassTint: const Color(0xFF22201E),
+      glassOpacity: 0.90,
       glassBlur: 24,
-      auraPrimary: accentColor.withValues(
-        alpha: accentVariant == LiquidAccent.monochrome ? 0.08 : 0.14,
-      ),
-      auraSecondary: const Color(0xFF2E5BFF).withValues(
-        alpha: accentVariant == LiquidAccent.monochrome ? 0.04 : 0.06,
-      ),
-      hairlineHighlight: Colors.white.withValues(alpha: 0.08),
+      auraPrimary: accentVariant == LiquidAccent.monochrome
+          ? const Color(0xFFFFFFFF).withValues(alpha: 0.04)
+          : accentColor.withValues(alpha: 0.08),
+      auraSecondary: const Color(0x000E0D0C),
+      hairlineHighlight: const Color(0x14FFFFFF),
       radiusSmall: 12,
       radiusMedium: 20,
       radiusLarge: 28,
@@ -118,6 +143,13 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
       textSecondary: const Color(0xFF636672),
       accent: accentColor,
       onAccent: accentVariant.onAccentFor(Brightness.light),
+      accentSoft: accentColor.withValues(alpha: 0.12),
+      accentActiveFg: accentColor,
+      cardBorder: Colors.transparent,
+      chromeBorder: Colors.transparent,
+      iconBadgeBg: const Color(0xFFEFECE6),
+      iconBadgeBorder: Colors.transparent,
+      dockGlassBg: const Color(0xC2FFFFFF),
       glassTint: const Color(0xFFFFFFFF),
       glassOpacity: 0.76,
       glassBlur: 22,
@@ -149,6 +181,13 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
   final Color textSecondary;
   final Color accent;
   final Color onAccent;
+  final Color accentSoft;
+  final Color accentActiveFg;
+  final Color cardBorder;
+  final Color chromeBorder;
+  final Color iconBadgeBg;
+  final Color iconBadgeBorder;
+  final Color dockGlassBg;
   final Color glassTint;
   final double glassOpacity;
   final double glassBlur;
@@ -213,6 +252,13 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
     Color? textSecondary,
     Color? accent,
     Color? onAccent,
+    Color? accentSoft,
+    Color? accentActiveFg,
+    Color? cardBorder,
+    Color? chromeBorder,
+    Color? iconBadgeBg,
+    Color? iconBadgeBorder,
+    Color? dockGlassBg,
     Color? glassTint,
     double? glassOpacity,
     double? glassBlur,
@@ -239,6 +285,13 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
       textSecondary: textSecondary ?? this.textSecondary,
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
+      accentSoft: accentSoft ?? this.accentSoft,
+      accentActiveFg: accentActiveFg ?? this.accentActiveFg,
+      cardBorder: cardBorder ?? this.cardBorder,
+      chromeBorder: chromeBorder ?? this.chromeBorder,
+      iconBadgeBg: iconBadgeBg ?? this.iconBadgeBg,
+      iconBadgeBorder: iconBadgeBorder ?? this.iconBadgeBorder,
+      dockGlassBg: dockGlassBg ?? this.dockGlassBg,
       glassTint: glassTint ?? this.glassTint,
       glassOpacity: glassOpacity ?? this.glassOpacity,
       glassBlur: glassBlur ?? this.glassBlur,
@@ -270,6 +323,13 @@ class LiquidTokens extends ThemeExtension<LiquidTokens> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
+      accentActiveFg: Color.lerp(accentActiveFg, other.accentActiveFg, t)!,
+      cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
+      chromeBorder: Color.lerp(chromeBorder, other.chromeBorder, t)!,
+      iconBadgeBg: Color.lerp(iconBadgeBg, other.iconBadgeBg, t)!,
+      iconBadgeBorder: Color.lerp(iconBadgeBorder, other.iconBadgeBorder, t)!,
+      dockGlassBg: Color.lerp(dockGlassBg, other.dockGlassBg, t)!,
       glassTint: Color.lerp(glassTint, other.glassTint, t)!,
       glassOpacity: lerpDouble(glassOpacity, other.glassOpacity, t),
       glassBlur: lerpDouble(glassBlur, other.glassBlur, t),

@@ -38,8 +38,11 @@ class EmptyStateView extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: tokens.secondary,
+              color: tokens.iconBadgeBg,
               borderRadius: BorderRadius.circular(tokens.radiusSmall + 2),
+              border: tokens.iconBadgeBorder.a > 0
+                  ? Border.all(color: tokens.iconBadgeBorder, width: 1)
+                  : null,
             ),
             child: Icon(icon, size: 22, color: tokens.accent),
           ),

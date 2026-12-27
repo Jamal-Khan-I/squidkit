@@ -12,13 +12,51 @@ import '../features/studio/view/studio_screen.dart';
 import '../features/visual_lab/view/visual_lab_screen.dart';
 import '../features/welcome/view/welcome_screen.dart';
 import 'theme/liquid_tokens.dart';
+import 'theme/theme_notifier.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final goRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = ValueNotifier<int>(0);
+  ref.onDispose(refreshNotifier.dispose);
+
+  ref.listen<AsyncValue<AppAppearance>>(themeNotifierProvider, (
+    previous,
+    next,
+  ) {
+    final prevDone = previous?.value?.hasCompletedOnboarding;
+    final nextDone = next.value?.hasCompletedOnboarding;
+    if (prevDone != nextDone) {
+      refreshNotifier.value++;
+    }
+  });
+
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/studio',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final appearanceAsync = ref.read(themeNotifierProvider);
+      if (appearanceAsync.isLoading || !appearanceAsync.hasValue) {
+        return null;
+      }
+
+      final hasCompleted = appearanceAsync.requireValue.hasCompletedOnboarding;
+      final isOnWelcome = state.matchedLocation == '/welcome';
+      final isReplay =
+          state.extra is Map<Object?, Object?> &&
+          (state.extra! as Map<Object?, Object?>)['replay'] == true;
+
+      if (!hasCompleted && !isOnWelcome) {
+        return '/welcome';
+      }
+
+      if (hasCompleted && isOnWelcome && !isReplay) {
+        return '/studio';
+      }
+
+      return null;
+    },
     routes: [
       GoRoute(
         path: '/welcome',

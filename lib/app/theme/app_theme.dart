@@ -4,6 +4,20 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'liquid_tokens.dart';
 
+/// Builds explicit edge-to-edge system bar icon styles for Light/Dark modes.
+SystemUiOverlayStyle squidkitSystemOverlayStyle(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: isDark
+        ? Brightness.light
+        : Brightness.dark,
+  );
+}
+
 /// Builds Squidkit's Liquid Expressive [ThemeData] for Light or Dark mode.
 ThemeData buildAppTheme({
   required Brightness brightness,
@@ -115,9 +129,7 @@ ThemeData buildAppTheme({
       scrolledUnderElevation: 0,
       centerTitle: false,
       foregroundColor: tokens.textPrimary,
-      systemOverlayStyle: brightness == Brightness.dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      systemOverlayStyle: squidkitSystemOverlayStyle(brightness),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
