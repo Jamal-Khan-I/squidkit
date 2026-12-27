@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/widgets/liquid_glass_dock.dart';
 import '../core/widgets/tonal_card.dart';
+import '../features/ai_engine/view/ai_keys_screen.dart';
 import '../features/plan/view/plan_screen.dart';
 import '../features/pulse/view/pulse_screen.dart';
 import '../features/settings/view/settings_screen.dart';
@@ -67,6 +68,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/ai-keys',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AiKeysScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

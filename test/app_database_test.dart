@@ -72,6 +72,99 @@ void main() {
       expect(prefs.hasCompletedWelcome, isTrue);
       expect(prefs.hasCompletedOnboarding, isTrue);
     });
+
+    test('migrates v2 schema to v3 creating ai_provider_keys table', () async {
+      final migratedDb = AppDatabase(
+        NativeDatabase.memory(
+          setup: (rawDb) {
+            rawDb.execute('''
+              CREATE TABLE app_preferences (
+                id INTEGER NOT NULL PRIMARY KEY DEFAULT 1,
+                theme_mode TEXT NOT NULL DEFAULT 'system',
+                accent TEXT NOT NULL DEFAULT 'vermilion',
+                has_completed_welcome INTEGER NOT NULL DEFAULT 0 CHECK (has_completed_welcome IN (0, 1)),
+                has_completed_onboarding INTEGER NOT NULL DEFAULT 0 CHECK (has_completed_onboarding IN (0, 1)),
+                updated_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP))
+              );
+            ''');
+            rawDb.execute('''
+              INSERT INTO app_preferences (id, theme_mode, accent, has_completed_welcome, has_completed_onboarding)
+              VALUES (1, 'light', 'vermilion', 1, 1);
+            ''');
+            rawDb.execute('PRAGMA user_version = 2;');
+          },
+        ),
+      );
+      addTearDown(migratedDb.close);
+
+      final prefs = await migratedDb.getOrCreatePreferences();
+      expect(prefs.themeMode, 'light');
+      expect(prefs.hasCompletedOnboarding, isTrue);
+
+      final keys = await migratedDb.getAiProviderKeys();
+      expect(keys, isEmpty);
+    });
+
+    test(
+      'migrates v3 ai_provider_keys schema to v4 preserving existing keys',
+      () async {
+        final migratedDb = AppDatabase(
+          NativeDatabase.memory(
+            setup: (rawDb) {
+              rawDb.execute('''
+                CREATE TABLE app_preferences (
+                  id INTEGER NOT NULL PRIMARY KEY DEFAULT 1,
+                  theme_mode TEXT NOT NULL DEFAULT 'system',
+                  accent TEXT NOT NULL DEFAULT 'vermilion',
+                  has_completed_welcome INTEGER NOT NULL DEFAULT 0 CHECK (has_completed_welcome IN (0, 1)),
+                  has_completed_onboarding INTEGER NOT NULL DEFAULT 0 CHECK (has_completed_onboarding IN (0, 1)),
+                  updated_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP))
+                );
+              ''');
+              rawDb.execute('''
+                INSERT INTO app_preferences (id, theme_mode, accent, has_completed_welcome, has_completed_onboarding)
+                VALUES (1, 'dark', 'vermilion', 1, 1);
+              ''');
+              rawDb.execute('''
+                CREATE TABLE ai_provider_keys (
+                  id TEXT NOT NULL PRIMARY KEY,
+                  provider TEXT NOT NULL,
+                  label TEXT NOT NULL,
+                  model_id TEXT NOT NULL,
+                  masked_suffix TEXT NOT NULL,
+                  priority_order INTEGER NOT NULL DEFAULT 0,
+                  is_enabled INTEGER NOT NULL DEFAULT 1 CHECK (is_enabled IN (0, 1)),
+                  cooldown_until INTEGER NULL,
+                  consecutive_failures INTEGER NOT NULL DEFAULT 0,
+                  total_requests INTEGER NOT NULL DEFAULT 0,
+                  last_error_code TEXT NULL,
+                  created_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP))
+                );
+              ''');
+              rawDb.execute('''
+                INSERT INTO ai_provider_keys (id, provider, label, model_id, masked_suffix, priority_order)
+                VALUES ('k1', 'gemini', 'My Gemini', 'gemini-3.8-flash', '9A2F', 0);
+              ''');
+              rawDb.execute('PRAGMA user_version = 3;');
+            },
+          ),
+        );
+        addTearDown(migratedDb.close);
+
+        final keys = await migratedDb.getAiProviderKeys();
+        expect(keys.length, 1);
+        final k = keys.single;
+        expect(k.id, 'k1');
+        expect(k.label, 'My Gemini');
+        expect(k.maskedSuffix, '9A2F');
+        expect(k.discoveredModelsJson, '[]');
+        expect(k.detectedTier, 'unknown');
+        expect(k.routingPreference, 'autoBest');
+        expect(k.autoSelectModel, isTrue);
+        expect(k.supportsAudioTranscription, isFalse);
+        expect(k.cooldownReason, 'none');
+      },
+    );
   });
 
   group('ThemeNotifier', () {

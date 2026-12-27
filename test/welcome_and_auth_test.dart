@@ -334,6 +334,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text(kFirebaseUnconfiguredMessage), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
       },
     );
 
@@ -381,6 +384,9 @@ void main() {
 
         verify(() => mockAuth.signOut()).called(1);
         expect(find.text('Local workspace'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
       },
     );
 

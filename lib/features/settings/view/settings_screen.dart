@@ -13,6 +13,8 @@ import '../../../core/widgets/frosted_pill.dart';
 import '../../../core/widgets/frosted_snackbar.dart';
 import '../../../core/widgets/google_glyph_icon.dart';
 import '../../../core/widgets/tonal_card.dart';
+import '../../ai_engine/domain/ai_models.dart';
+import '../../ai_engine/viewmodel/ai_engine_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -117,6 +119,15 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       SizedBox(height: tokens.spaceLg),
                       Text(
+                        'AI Engine',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      SizedBox(height: tokens.spaceSm),
+                      _AiEngineSettingsCard(
+                        onTap: () => context.push('/settings/ai-keys'),
+                      ),
+                      SizedBox(height: tokens.spaceLg),
+                      Text(
                         'Appearance',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
@@ -184,6 +195,97 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AiEngineSettingsCard extends ConsumerWidget {
+  const _AiEngineSettingsCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.liquid;
+    final keysAsync = ref.watch(aiKeysStreamProvider);
+    final clock = ref.watch(aiClockProvider);
+
+    final subtitle = keysAsync.when(
+      loading: () => 'Checking saved keys...',
+      error: (_, _) => 'Manage your AI keys and backup order',
+      data: (keys) {
+        if (keys.isEmpty) {
+          return 'No keys added yet · Tap to set up';
+        }
+        final now = clock();
+        final ready = keys
+            .where((k) => k.healthAt(now) == AiKeyHealth.ready)
+            .length;
+        final authErrors = keys
+            .where((k) => k.healthAt(now) == AiKeyHealth.authError)
+            .length;
+        final cooling = keys
+            .where((k) => k.healthAt(now) == AiKeyHealth.cooldown)
+            .length;
+
+        if (authErrors > 0 && ready == 0) {
+          return '$authErrors key${authErrors == 1 ? '' : 's'} need a quick check';
+        }
+        if (ready == 0 && cooling > 0) {
+          return 'Paused briefly · Switching automatically';
+        }
+        final primary = keys.firstWhere(
+          (k) => k.healthAt(now) == AiKeyHealth.ready,
+          orElse: () => keys.first,
+        );
+        return '$ready ready · ${primary.provider.displayName} active';
+      },
+    );
+
+    return TonalCard(
+      padding: EdgeInsets.all(tokens.spaceMd),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tokens.iconBadgeBg,
+              borderRadius: BorderRadius.circular(tokens.radiusSmall + 2),
+              border: tokens.iconBadgeBorder.a > 0
+                  ? Border.all(color: tokens.iconBadgeBorder, width: 1)
+                  : null,
+            ),
+            child: Icon(LucideIcons.keyRound, size: 20, color: tokens.accent),
+          ),
+          SizedBox(width: tokens.spaceMd - 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'AI Engine & Keys',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(LucideIcons.chevronRight, size: 18, color: tokens.textSecondary),
+        ],
       ),
     );
   }
