@@ -270,8 +270,8 @@ class AmbientAuraBackground extends StatelessWidget {
 
     if (isDark) {
       final intensity = tokens.accentVariant == LiquidAccent.monochrome
-          ? 0.015
-          : 0.035;
+          ? 0.004
+          : 0.007;
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyle,
         child: _DarkAmbientAuraSurface(

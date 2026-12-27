@@ -9,7 +9,7 @@
 uniform vec2 uSize;        // indices 0, 1: logical size of painted surface
 uniform vec3 uBaseColor;   // indices 2, 3, 4: sRGB base canvas (#0E0D0C)
 uniform vec3 uAccentColor; // indices 5, 6, 7: sRGB active accent color
-uniform float uIntensity;  // index 8: 0.035 (vermilion/cobalt), 0.015 (monochrome)
+uniform float uIntensity;  // index 8: 0.007 (vermilion/cobalt), 0.004 (monochrome)
 
 out vec4 fragColor;
 
